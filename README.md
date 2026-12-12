@@ -1,164 +1,139 @@
-# DotaFit
+# MacGameNoNotch
 
 [中文](#中文) · [English](#english)
 
 ## 中文
 
-为通过腾讯应用宝运行 Windows 版 Steam Dota 2 的刘海屏 MacBook 编写的两个本地助手。单独打开 Steam 不会触发切换。
+刘海屏 MacBook 的菜单栏小工具：**一个全局开关**，把内屏切到同宽的 **16:10** 模式（例如 1800 × 1169 → 1800 × 1125，像素 3600 × 2250），游戏画面不再被摄像头区域挡住，且保持 Retina 清晰度。适用于任何游戏：原生 macOS 游戏，以及通过 Wine 运行的 Windows 游戏（腾讯应用宝、CrossOver、Whisky 等）。
 
-| 助手 | 游戏启动 | 游戏退出 |
-| --- | --- | --- |
-| DotaFit | 查找同宽、同渲染宽度和同刷新率的 16:10 内屏模式 | 恢复之前的显示模式 |
-| DotaQuiet | 尝试暂停已开启的通用控制和自动亮度 | 重新开启进入游戏前开启的项目 |
+- 开启期间，若有程序把分辨率改回，会自动切回。
+- 关闭时恢复原来的桌面分辨率。
+- 防卡死：若 20 秒内被改回 3 次，说明有程序在和它抢，开关自动关闭，保留对方的设置。
 
-### MacBook 机型清单
+### 安装
 
-截至 2026 年 12 月，按屏幕系列列出候选机型。实际取决于系统提供的显示模式、应用宝和游戏兼容性。芯片列中的 Pro 和 Max 指同代芯片。
+需要 Xcode 命令行工具（`xcode-select --install`）。
 
-| 系列 | 年份与芯片 | 验证情况 |
-| --- | --- | --- |
-| MacBook Pro 14 英寸 Liquid Retina XDR | 2021 M1 Pro / Max | M1 Pro（MacBookPro18,3）原版实测，Max 未测 |
-| MacBook Pro 14 英寸 Liquid Retina XDR | 2023 M2 Pro / Max、M3 / Pro / Max，2024 M4 / Pro / Max，2025 M5，2026 M5 Pro / Max、M6 | 候选，未测 |
-| MacBook Pro 16 英寸 Liquid Retina XDR | 2021 M1 Pro / Max，2023 M2 Pro / Max、M3 Pro / Max，2024 M4 Pro / Max，2026 M5 Pro / Max | 候选，未测 |
-| MacBook Air 13.6 英寸 | 2022 M2，2024 M3，2025 M4，2026 M5 | 候选，未测 |
-| MacBook Air 15.3 英寸 | 2023 M2，2024 M3，2025 M4，2026 M5 | 候选，未测 |
-| MacBook Pro 14 和 16 英寸 PROLED XDR | M5 Pro / Max | 摄像头区域不同，实验性，未测 |
+```sh
+git clone https://github.com/lixin0121/MacGameNoNotch.git
+cd MacGameNoNotch
+bash setup.sh install     # 构建并安装为登录项，无需 sudo
+```
 
-MacBook Neo、12 英寸 MacBook、Intel MacBook、M1 Air、13 英寸 M1 / M2 Pro 等没有刘海的机型无需此项修正。外接显示器不切换。DotaQuiet 独立工作，不依赖屏幕形状。
+`bash setup.sh build` 只构建到 `build/`；`bash setup.sh uninstall` 卸载。
 
-原版验证过 1800 × 1169 → 1800 × 1125 → 1800 × 1169。仓库版改为动态匹配，已编译，尚未在各机型上实测。下方分辨率仅为测试机示例。
+### 使用
 
-核对机型可参考 Apple 的 [MacBook Pro](https://support.apple.com/en-us/108052)、[MacBook Air](https://support.apple.com/en-us/102869)、[M6 规格](https://support.apple.com/en-us/148300)、[PROLED XDR 规格](https://www.apple.com/macbook-pro/proled-xdr-display/specs/) 和 [MacBook Neo 规格](https://www.apple.com/macbook-neo/specs/)。
-
-### 1. 安装腾讯应用宝、Steam 和 Dota 2
-
-1. 在 Mac 上访问[腾讯应用宝官网](https://sj.qq.com/)，选择 **Mac 版**。打开下载的 DMG，将腾讯应用宝拖入“应用程序”。如果官网只提供 Windows 或手机版，请等待 Mac 版开放下载。
-2. 从“应用程序”打开腾讯应用宝。搜索 **Steam**，安装支持 Windows 游戏的 PC 版，按提示完成 PC 应用引擎的安装。如果搜索不到，可尝试在应用宝中搜索 **Dota 2**，按页面提供的安装流程操作。不同版本的入口可能不同。
-3. 在应用宝内打开 Steam，登录后从商店安装 Dota 2。首次运行到游戏主界面再退出。确认应用宝中有 Dota 2 快捷入口。仅安装原生 Mac 版 Steam 不会触发助手。
-4. 打开应用宝里的 Steam → 库 → 右键 Dota 2 → 属性 → 通用 → 启动选项。先记下原有参数，移除冲突的 `-windowed` 和 `-noborder`，保留其他无关参数，添加 `-fullscreen`。完全退出游戏、Steam 和应用宝。
-
-### 2. 防止画面被重复缩小
-
-在访达按 **⌘⇧G**，依次前往以下文件夹。选中表中的应用，按 **⌘I** 打开“显示简介”。如果有 **Automatically size to fit onscreen** 或“缩放以适合内建摄像头下方区域”，先记下原状态，再取消勾选。没有该选项可跳过。
-
-| 文件夹 | 需要检查的应用 |
+| 操作 | 方式 |
 | --- | --- |
-| `/Applications/腾讯应用宝/` | Steam、Dota 2 |
-| `~/Library/Application Support/com.tencent.yybmac/ExeEngineDownload/` | 腾讯应用宝-PC应用引擎（`wine-engine.app`） |
+| 开 / 关 | 菜单栏显示器图标 →「强制 16:10（避开刘海）」，或全局快捷键 **⌃⌥⌘G** |
+| 命令行 | `"$HOME/Library/Application Support/MacGameNoNotch/MacGameNoNotch.app/Contents/MacOS/MacGameNoNotch" toggle`（或 `on` / `off`，可接入快捷指令） |
+| 目标分辨率 | 菜单 →「目标分辨率」：默认「自动：同宽 16:10」，也可选任意内屏模式 |
+| 登录自启 | 菜单 →「登录时启动」 |
 
-### 3. 安装 DotaFit
+开启时图标带锁。状态在 `~/Library/Application Support/MacGameNoNotch/status.txt`，被改回的记录在同目录 `log.txt`。
 
-需要 macOS 和 Xcode 命令行工具。首次使用可在终端运行 `xcode-select --install` 并等待安装完成。用下面的命令下载源码，或[下载 ZIP](https://github.com/lixin0121/DotaFit/archive/refs/heads/main.zip) 解压后在终端进入解压目录，跳过前两行。
+### 让游戏用上 16:10（通用做法）
 
-```sh
-git clone https://github.com/lixin0121/DotaFit.git
-cd DotaFit
-bash setup.sh build
-```
+顺序很重要：**先按 ⌃⌥⌘G 打开开关，再启动游戏**，玩完再按一次。
 
-**只试用显示切换**，执行 `open build/DotaFit.app`。本次登录期间有效，不创建登录启动项。若要换成下面的安装方式，先退出游戏，在活动监视器中退出试用版 DotaFit。
+1. **游戏设为无边框窗口（Borderless / Fullscreen Windowed）**，分辨率选 16:10 模式的像素尺寸（例如 3600 × 2250）。无边框窗口直接铺满切换后的桌面，不会再去改分辨率。
+2. **尽量不要用独占全屏（Exclusive Fullscreen）**。独占全屏会让游戏或 Wine 自己切分辨率，常常切回带刘海的模式，和开关互相抢，严重时整机卡死。
+3. **Windows 游戏（Wine 系）还要打开 Wine 的 Retina 模式**。Wine 默认把 Windows 像素当作 macOS 点，游戏只能以一半分辨率渲染再放大，画面发糊。完全退出游戏、Steam 和启动器（确认没有 `wineserver` 进程）后运行：
 
-**安装两个助手并登录自启**，执行 `bash setup.sh install`。仅为当前用户安装，无需 sudo。脚本不安装应用宝、Steam 或游戏，也不修改游戏配置。
+   ```sh
+   bash setup.sh wine-retina                       # 默认：腾讯应用宝的 Wine 引擎
+   bash setup.sh wine-retina "<Wine 前缀路径>"      # 其他：CrossOver / Whisky 的 Bottle 目录、~/.wine 等
+   ```
 
-### 4. 验证和卸载
+   脚本会先备份 `user.reg`，再在 `[Software\\Wine\\Mac Driver]` 中写入 `"RetinaMode"="y"`。手动改也可以：用文本编辑打开前缀里的 `user.reg`，在该段末尾加这一行（必须在 Wine 全部退出时改，否则会被覆盖）。CrossOver 的 Bottle 设置里通常也有「高分辨率模式」开关，效果相同。
+4. 若游戏有「使用 Retina / 高 DPI」之类选项，原生游戏应打开它。
 
-从应用宝的 Dota 2 快捷入口启动。游戏视频选项选择全屏和可用的 **16:10** 分辨率。测试机使用 3600 × 2250，其他机器不必照抄。检查顶部比分、时间和两侧黑边。退出游戏后，桌面应恢复。助手没有主窗口，可在终端查看状态。
+### 示例：腾讯应用宝里的 Dota 2（M1 Pro 14 英寸实测）
 
-```sh
-cd "$HOME/Library/Application Support/DotaFit"
-cat status.txt
-cat quiet-status   # 仅在启动 DotaQuiet 后存在
-```
+1. 安装[腾讯应用宝 Mac 版](https://sj.qq.com/)，在其中安装 Steam（PC 版），登录后安装 Dota 2，运行一次到主界面后退出。
+2. `bash setup.sh install` 安装本工具。
+3. 完全退出 Dota 2、Steam 和应用宝，然后二选一：
+   - **自动**：`bash setup.sh dota`（打开 Retina 模式 + Dota 2 设为无边框窗口 3600 × 2250，自动备份）。其他机型用 `DOTA_WIDTH=<16:10 像素宽> bash setup.sh dota`。
+   - **手动**：`bash setup.sh wine-retina`（或按上文手动改 `user.reg`），然后按 ⌃⌥⌘G、启动游戏 → 设置 → 视频：显示模式选**无边框窗口**，分辨率 **3600 × 2250**。Steam 启动选项里不要有 `-fullscreen`。
+4. 以后每次：**先按 ⌃⌥⌘G，再从应用宝启动 Dota 2**。
 
-如果显示 `no matching mode`，请检查内屏是否提供同宽、同刷新率的 16:10 模式。如果没有状态文件，请确认助手已启动。若只有 Steam 启动，检查应用宝的 Dota 2 快捷入口是否已生成。
+实测结论：3600 × 2250 **独占全屏**多次导致整机卡死；独占全屏 1800 × 1125 不卡但模糊；无边框窗口 3600 × 2250 + Retina 模式清晰、避开刘海、不卡。
 
-卸载前退出游戏，回到含有 `setup.sh` 的源码目录，执行 `bash setup.sh uninstall`。脚本保留状态文件。按需手动恢复第 1、2 步记录的设置。
+仓库另附 **DotaQuiet**：Dota 2（应用宝版）运行时尝试暂停通用控制和自动亮度，退出后恢复。它依赖 macOS 私有框架，系统升级后可能失效。
 
 ### 适用范围
 
-
-- 只识别应用宝的游戏标识 `com.tencent.yybmac.app.com.tencent.macexe.com.steampowered.steam.570`。原生 Steam 版本不触发。
-- 只切换 macOS 报告顶部安全区的非镜像内屏。没有匹配模式时跳过。意外退出时可在系统设置的显示器页面手动恢复。
-- DotaQuiet 依赖 macOS 私有框架，系统升级后可能失效。已测试两项原先关闭时保持关闭，原先开启时的恢复仍需验证。只需要显示功能时，可以仅构建并打开 `build/DotaFit.app`。
-- 不修改 Wi-Fi、AWDL、通知或专注模式，不包含个人配置、账号信息或游戏资源。
+- 只切换非镜像内屏（无内屏时为主显示器），外接显示器不受影响。
+- 「自动」需要有与当前桌面同宽、同像素宽度的 16:10 模式；没有时在菜单中手动选。
+- 意外退出时，可在系统设置 → 显示器手动恢复。
+- 不包含个人配置、账号信息或游戏资源。
 
 ---
 
 ## English
 
-DotaFit keeps the Dota 2 scoreboard and clock below the MacBook camera housing. It targets the Windows Steam version launched through **Tencent App Store for Mac (腾讯应用宝)**. Opening Steam alone does not trigger it.
+A menu bar utility for notched MacBooks: **one global switch** puts the built-in display into a same-width **16:10** mode (e.g. 1800 × 1169 → 1800 × 1125, 3600 × 2250 pixels) so games are not covered by the camera housing and stay Retina-sharp. It works with any game: native macOS games and Windows games under Wine (腾讯应用宝 / Tencent App Store, CrossOver, Whisky and others).
 
-| Helper | On game launch | On exit |
-| --- | --- | --- |
-| DotaFit | Selects a 16:10 built-in display mode with matching logical width, pixel width and refresh rate | Restores the previous mode |
-| DotaQuiet | Tries to turn off Universal Control and automatic brightness if enabled | Re-enables only the settings that were on before launch |
+- While on, any change back by another program is undone.
+- Turning it off restores the desktop mode.
+- Hang protection: if the mode is changed back 3 times within 20 seconds, something is fighting it, so the switch turns itself off and leaves the other program's mode in place.
 
-### 1. Install Tencent App Store, Steam and Dota 2
+### Install
 
-1. On your Mac, go to [Tencent App Store](https://sj.qq.com/) and choose the **Mac** download. Open the DMG and drag 腾讯应用宝 into Applications. If only Windows or mobile downloads appear, wait for Mac access.
-2. Open 腾讯应用宝 from Applications. Search for **Steam**, install its Windows PC version and follow the prompts for the PC engine. If Steam is not listed, search for **Dota 2** and follow the installation flow if available. Menus vary by release.
-3. Sign in to Steam inside 腾讯应用宝, install Dota 2 from the store and launch it once. Exit at the main menu. Check that 腾讯应用宝 now shows a Dota 2 shortcut. Native macOS Steam alone will not trigger these helpers.
-4. In that Steam client, open **Library → Dota 2 → Properties → General → Launch Options**. Save your original options. Remove conflicting `-windowed` and `-noborder` flags, keep unrelated options and add `-fullscreen`. Quit the game, Steam and 腾讯应用宝.
+Requires Xcode Command Line Tools (`xcode-select --install`).
 
-### 2. Avoid extra scaling
+```sh
+git clone https://github.com/lixin0121/MacGameNoNotch.git
+cd MacGameNoNotch
+bash setup.sh install     # builds and installs as a login agent, no sudo
+```
 
-In Finder press **⌘⇧G** to open each folder below. Select each app and press **⌘I**. Record the original setting, then uncheck **Automatically size to fit onscreen** or **Scale to fit below built-in camera** if shown.
+`bash setup.sh build` only builds into `build/`; `bash setup.sh uninstall` removes it.
 
-| Folder | Apps to check |
+### Usage
+
+| Action | How |
 | --- | --- |
-| `/Applications/腾讯应用宝/` | Steam and Dota 2 |
-| `~/Library/Application Support/com.tencent.yybmac/ExeEngineDownload/` | 腾讯应用宝-PC应用引擎 (`wine-engine.app`) |
+| On / off | Menu bar display icon → “强制 16:10（避开刘海）”, or the global shortcut **⌃⌥⌘G** |
+| Command line | `".../MacGameNoNotch.app/Contents/MacOS/MacGameNoNotch" toggle` (or `on` / `off`, handy for Shortcuts) |
+| Target mode | Menu → “目标分辨率”: automatic same-width 16:10 by default, or any built-in display mode |
+| Start at login | Menu → “登录时启动” |
 
-### 3. Build and install
+The icon shows a lock while on. Status is in `~/Library/Application Support/MacGameNoNotch/status.txt`; mode changes it had to undo are logged in `log.txt`.
 
-You need macOS and Xcode Command Line Tools. If needed, run `xcode-select --install` in Terminal and finish the installation first. Clone the repository below or [download the ZIP](https://github.com/lixin0121/DotaFit/archive/refs/heads/main.zip), extract it, enter the extracted folder in Terminal and skip the first two lines.
+### Getting a game into 16:10 (general recipe)
 
-```sh
-git clone https://github.com/lixin0121/DotaFit.git
-cd DotaFit
-bash setup.sh build
-```
+Order matters: **press ⌃⌥⌘G first, then launch the game**; press it again when done.
 
-**Display-only trial** — Run `open build/DotaFit.app` for the current login session. To switch to the full installation, exit the game and quit the trial helper in Activity Monitor first.
+1. **Use borderless window (Fullscreen Windowed)** at the pixel size of the 16:10 mode (e.g. 3600 × 2250). A borderless window simply fills the switched desktop and never changes the resolution itself.
+2. **Avoid exclusive fullscreen.** It makes the game or Wine change the mode on its own, often back to the notched one, fighting the switch and in the worst case hanging the Mac.
+3. **For Windows games under Wine, turn on Wine's Retina mode.** By default Wine treats Windows pixels as macOS points, so games render at half resolution and get stretched. Quit the game, Steam and the launcher (no `wineserver` process left), then run:
 
-**Both helpers at login** — Run `bash setup.sh install` as your regular user. No sudo is needed. The script installs two user LaunchAgents. It does not install Tencent App Store, Steam or Dota 2, or edit game settings.
+   ```sh
+   bash setup.sh wine-retina                     # default: 腾讯应用宝's Wine engine
+   bash setup.sh wine-retina "<Wine prefix>"     # others: a CrossOver/Whisky bottle folder, ~/.wine, …
+   ```
 
-### 4. Verify and uninstall
+   The script backs up `user.reg` and writes `"RetinaMode"="y"` under `[Software\\Wine\\Mac Driver]`. To do it by hand, add that line to the section in the prefix's `user.reg` while Wine is fully closed. CrossOver bottles usually also expose a “High Resolution Mode” setting with the same effect.
+4. Native games with a “Retina / high DPI” option should have it enabled.
 
-Launch Dota 2 from its shortcut in 腾讯应用宝. In the game’s video settings, use fullscreen and an available **16:10** resolution. The test machine used 3600 × 2250. Choose a mode your Mac offers. Check the top scoreboard, clock and side borders, then exit and confirm the desktop returns to its original height. Both helpers run without a main window.
+### Example: Dota 2 in 腾讯应用宝 (tested on 14-inch M1 Pro)
 
-```sh
-cd "$HOME/Library/Application Support/DotaFit"
-cat status.txt
-cat quiet-status   # Only after DotaQuiet has started
-```
+1. Install [腾讯应用宝 for Mac](https://sj.qq.com/), install Steam (PC version) inside it, sign in, install Dota 2, launch it once to the main menu and quit.
+2. Install this tool with `bash setup.sh install`.
+3. Quit Dota 2, Steam and 腾讯应用宝 completely, then either:
+   - **Automatic**: `bash setup.sh dota` (Retina mode + Dota 2 borderless window at 3600 × 2250, with backups). On other models: `DOTA_WIDTH=<16:10 pixel width> bash setup.sh dota`.
+   - **Manual**: `bash setup.sh wine-retina` (or edit `user.reg` as above), then press ⌃⌥⌘G, launch the game → Settings → Video: **Borderless Window**, **3600 × 2250**. Keep `-fullscreen` out of the Steam launch options.
+4. Every time after that: **press ⌃⌥⌘G, then launch Dota 2 from 腾讯应用宝**.
 
-If you see `no matching mode`, check whether the internal display offers a 16:10 mode at the same width and refresh rate. Missing status files can indicate the helpers did not start. If only Steam opens, check for the Tencent Dota 2 shortcut.
+Findings: 3600 × 2250 **exclusive fullscreen** hung the whole Mac several times; exclusive 1800 × 1125 works but is blurry; borderless 3600 × 2250 with Retina mode is sharp, clears the notch and does not hang.
 
-To uninstall, exit the game, return to the source folder containing `setup.sh` and run `bash setup.sh uninstall`. Status files remain. Restore any manual changes from steps 1 and 2 if desired.
-
-### MacBook compatibility
-
-As of December 2026. Candidate models depend on available display modes, Tencent engine support and game compatibility. Pro and Max denote variants of the same chip generation.
-
-| Family | Year and chip | Test coverage |
-| --- | --- | --- |
-| 14-inch MacBook Pro, Liquid Retina XDR | 2021 M1 Pro / Max | Original build tested on M1 Pro (MacBookPro18,3). Max untested |
-| 14-inch MacBook Pro, Liquid Retina XDR | 2023 M2 Pro / Max and M3 / Pro / Max, 2024 M4 / Pro / Max, 2025 M5, 2026 M5 Pro / Max and M6 | Untested candidates |
-| 16-inch MacBook Pro, Liquid Retina XDR | 2021 M1 Pro / Max, 2023 M2 Pro / Max and M3 Pro / Max, 2024 M4 Pro / Max, 2026 M5 Pro / Max | Untested candidates |
-| 13.6-inch MacBook Air | 2022 M2, 2024 M3, 2025 M4, 2026 M5 | Untested candidates |
-| 15.3-inch MacBook Air | 2023 M2, 2024 M3, 2025 M4, 2026 M5 | Untested candidates |
-| 14- and 16-inch MacBook Pro, PROLED XDR | M5 Pro / Max | Different camera area, experimental and untested |
-
-MacBook Neo, 12-inch MacBook, Intel MacBooks, M1 Air and 13-inch M1 or M2 MacBook Pro do not need notch correction. DotaQuiet works independently of display shape.
-
-The original build was tested at 1800 × 1169 → 1800 × 1125 → 1800 × 1169. The dynamic mode selector in this repository has been compiled but has not been tested on hardware.
-
-Apple references — [MacBook Pro](https://support.apple.com/en-us/108052), [MacBook Air](https://support.apple.com/en-us/102869), [M6](https://support.apple.com/en-us/148300), [PROLED XDR](https://www.apple.com/macbook-pro/proled-xdr-display/specs/) and [MacBook Neo](https://www.apple.com/macbook-neo/specs/).
+The repository also ships **DotaQuiet**, which pauses Universal Control and automatic brightness while Dota 2 (Tencent build) runs and restores them afterwards. It uses private macOS frameworks that may change.
 
 ### Limits
 
-- The trigger is `com.tencent.yybmac.app.com.tencent.macexe.com.steampowered.steam.570`.
-- Only an unmirrored built-in display with a top safe-area inset is eligible. External displays are left alone. If no matching mode exists, switching is skipped. After an unexpected exit, restore the desktop manually in System Settings → Displays.
-- DotaQuiet uses private macOS frameworks that may change. Both settings stayed off when initially disabled in testing. Restoration from an initially enabled state still needs verification.
-- The helpers leave Wi-Fi, AWDL, notifications and Focus unchanged. This repository contains no personal settings, account data or game assets.
+- Only the unmirrored built-in display (or the main display if there is none) is switched; external displays are left alone.
+- Automatic mode needs a 16:10 mode with the same logical and pixel width as the desktop; otherwise pick one from the menu.
+- After an unexpected exit, restore the resolution in System Settings → Displays.
+- This repository contains no personal settings, account data or game assets.

@@ -15,7 +15,7 @@
 static id cb,display,br,uc;
 static NSString *dir;
 static void setup(void){
-dir=[NSHomeDirectory() stringByAppendingString:@"/Library/Application Support/DotaFit"];
+dir=[NSHomeDirectory() stringByAppendingString:@"/Library/Application Support/MacGameNoNotch"];
 dlopen("/System/Library/PrivateFrameworks/UniversalControl.framework/UniversalControl",RTLD_LAZY);
 uc=[NSClassFromString(@"UVCPreferences") sharedPreferences];
 dlopen("/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness",RTLD_LAZY);

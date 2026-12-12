@@ -80,18 +80,23 @@ if [[ "$action" == dota ]]; then
  exit 0
 fi
 
-# Remove the old DotaFit helper (replaced by MacGameNoNotch).
+# Migrate from the old DotaFit layout: stop its agents and move its folder
+# (~/Library/Application Support/DotaFit) to the Trash.
 if [[ "$action" != build ]]; then
  launchctl bootout "$domain/local.xin.dota-fit" 2>/dev/null || true
  rm -f "$agents/local.xin.dota-fit.plist"
- rm -rf "$HOME/Library/Application Support/DotaFit/DotaFit.app"
+ old="$HOME/Library/Application Support/DotaFit"
+ if [[ -d "$old" ]]; then
+   launchctl bootout "$domain/local.xin.dota-quiet" 2>/dev/null || true
+   mv "$old" "$HOME/.Trash/DotaFit-$stamp"
+ fi
 fi
 
 for name in MacGameNoNotch DotaQuiet; do
  if [[ "$name" == MacGameNoNotch ]]; then
    label=local.xin.macgamenonotch; source=src/MacGameNoNotch.m; root="$HOME/Library/Application Support/MacGameNoNotch"
  else
-   label=local.xin.dota-quiet; source=src/quiet.m; root="$HOME/Library/Application Support/DotaFit"
+   label=local.xin.dota-quiet; source=src/quiet.m; root="$HOME/Library/Application Support/MacGameNoNotch"
  fi
  plist="$agents/$label.plist"
  if [[ "$action" == uninstall ]]; then

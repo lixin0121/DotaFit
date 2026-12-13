@@ -145,6 +145,7 @@ static OSStatus hotKeyPressed(EventHandlerCallRef call, EventRef event, void *fi
     if ([c isEqualToString:@"on"]) [self setOn:YES];
     else if ([c isEqualToString:@"off"]) [self setOn:NO];
     else if ([c isEqualToString:@"toggle"]) [self setOn:!self.on];
+    else if ([c isEqualToString:@"menu"]) [_item.button performClick:nil];   // opened again from Finder
 }
 
 #pragma mark Switching
@@ -315,7 +316,8 @@ static OSStatus hotKeyPressed(EventHandlerCallRef call, EventRef event, void *fi
 int main(int argc, char **argv) {
     @autoreleasepool {
         // `MacGameNoNotch toggle|on|off` controls the running instance.
-        if (argc > 1) {
+        // (Finder/Xcode may pass flags such as -psn_… or -NSDocument…; ignore those.)
+        if (argc > 1 && argv[1][0] != '-') {
             NSString *c = @(argv[1]);
             if (![@[@"toggle", @"on", @"off"] containsObject:c]) {
                 fprintf(stderr, "Usage: MacGameNoNotch [toggle|on|off]\n");
@@ -330,7 +332,11 @@ int main(int argc, char **argv) {
         [NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
         int fd = open([[dir stringByAppendingString:@"/lock"] fileSystemRepresentation], O_CREAT | O_RDWR, 0600);
         if (fd < 0 || flock(fd, LOCK_EX | LOCK_NB)) {
-            fprintf(stderr, "MacGameNoNotch is already running.\n");
+            // Double-clicked in /Applications while running: show its menu.
+            [NSDistributedNotificationCenter.defaultCenter postNotificationName:kCommandNote object:nil
+                                                                       userInfo:@{@"command": @"menu"}
+                                                             deliverImmediately:YES];
+            fprintf(stderr, "MacGameNoNotch is already running (its menu is in the menu bar).\n");
             return 0;
         }
         [NSApplication sharedApplication];

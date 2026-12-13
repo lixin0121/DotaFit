@@ -8,7 +8,7 @@ usage() {
  cat <<USAGE
 Usage: bash setup.sh <command>
   build                 Build MacGameNoNotch and DotaQuiet into build/
-  install               Build and install both as login agents
+  install               Build; put MacGameNoNotch.app in /Applications, start both at login
   uninstall             Remove both
   wine-retina [PREFIX]  Turn on Retina (HiDPI) mode in a Wine prefix
                         (default: 腾讯应用宝's engine; also CrossOver/Whisky bottles, ~/.wine)
@@ -92,44 +92,69 @@ if [[ "$action" != build ]]; then
  fi
 fi
 
+version=1.1
+# MacGameNoNotch is a normal app in /Applications (Launchpad, Spotlight, Finder);
+# DotaQuiet is a hidden helper next to its data.
 for name in MacGameNoNotch DotaQuiet; do
  if [[ "$name" == MacGameNoNotch ]]; then
-   label=local.xin.macgamenonotch; source=src/MacGameNoNotch.m; root="$HOME/Library/Application Support/MacGameNoNotch"
+   label=local.xin.macgamenonotch; source=src/MacGameNoNotch.m; dest="/Applications/$name.app"
  else
-   label=local.xin.dota-quiet; source=src/quiet.m; root="$HOME/Library/Application Support/MacGameNoNotch"
+   label=local.xin.dota-quiet; source=src/quiet.m; dest="$HOME/Library/Application Support/MacGameNoNotch/$name.app"
  fi
+ old_copy="$HOME/Library/Application Support/MacGameNoNotch/MacGameNoNotch.app"   # before 1.1
  plist="$agents/$label.plist"
  if [[ "$action" == uninstall ]]; then
    launchctl bootout "$domain/$label" 2>/dev/null || true
    rm -f "$plist"
-   rm -rf "$root/$name.app"
+   rm -rf "$dest" "$old_copy"
    continue
  fi
  app="build/$name.app"
- mkdir -p "$app/Contents/MacOS"
+ rm -rf "$app"
+ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
  cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>local.xin.$name</string>
 <key>CFBundleName</key><string>$name</string>
+<key>CFBundleDisplayName</key><string>$name</string>
 <key>CFBundleExecutable</key><string>$name</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>$version</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+<key>LSMinimumSystemVersion</key><string>12.0</string>
 <key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
  xcrun clang -fobjc-arc -O2 "$source" -framework Cocoa -framework Carbon -framework CoreGraphics \
    -framework UniformTypeIdentifiers -o "$app/Contents/MacOS/$name"
+ if [[ "$name" == MacGameNoNotch ]]; then
+   rm -rf build/icon build/AppIcon.iconset
+   xcrun clang -fobjc-arc -O2 src/icon.m -framework Cocoa -o build/icon
+   build/icon build/AppIcon.iconset
+   iconutil -c icns build/AppIcon.iconset -o "$app/Contents/Resources/AppIcon.icns"
+ fi
  codesign -fs - "$app"
  codesign --verify "$app"
  if [[ "$action" == install ]]; then
-   mkdir -p "$root" "$agents"
+   mkdir -p "$(dirname "$dest")" "$agents"
    launchctl bootout "$domain/$label" 2>/dev/null || true
    for _ in 1 2 3 4 5 6 7 8 9 10; do launchctl print "$domain/$label" >/dev/null 2>&1 || break; sleep 0.5; done
-   rm -rf "$root/$name.app"
-   ditto "$app" "$root/$name.app"
+   pkill -x "$name" 2>/dev/null || true   # a copy opened from Finder
+   [[ "$name" == MacGameNoNotch ]] && rm -rf "$old_copy"
+   rm -rf "$dest"
+   ditto "$app" "$dest"
+   [[ "$name" == MacGameNoNotch ]] && /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$dest"
+   rm -f "$plist"
    plutil -create xml1 "$plist"
    plutil -insert Label -string "$label" "$plist"
    plutil -insert ProgramArguments -array "$plist"
-   plutil -insert ProgramArguments.0 -string "$root/$name.app/Contents/MacOS/$name" "$plist"
+   plutil -insert ProgramArguments.0 -string "$dest/Contents/MacOS/$name" "$plist"
    plutil -insert RunAtLoad -bool YES "$plist"
    if [[ "$name" == MacGameNoNotch ]]; then
      # Relaunch after a crash, but not after "退出" from the menu.
@@ -139,5 +164,6 @@ PLIST
    fi
    plutil -lint "$plist"
    launchctl bootstrap "$domain" "$plist"
+   echo "Installed $dest"
  fi
 done

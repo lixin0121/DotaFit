@@ -17,8 +17,10 @@
 ```sh
 git clone https://github.com/lixin0121/MacGameNoNotch.git
 cd MacGameNoNotch
-bash setup.sh install     # 构建并安装为登录项，无需 sudo
+bash setup.sh install     # 构建，装到「应用程序」并设为登录项，无需 sudo
 ```
+
+装好后 `/Applications/MacGameNoNotch.app` 可以从启动台、Spotlight、访达打开；它只在菜单栏显示图标，不占 Dock。已在运行时再次打开会弹出它的菜单；从菜单「退出」后，再打开一次即可。
 
 `bash setup.sh build` 只构建到 `build/`；`bash setup.sh uninstall` 卸载。
 
@@ -27,7 +29,7 @@ bash setup.sh install     # 构建并安装为登录项，无需 sudo
 | 操作 | 方式 |
 | --- | --- |
 | 开 / 关 | 菜单栏显示器图标 →「强制 16:10（避开刘海）」，或全局快捷键 **⌃⌥⌘G** |
-| 命令行 | `"$HOME/Library/Application Support/MacGameNoNotch/MacGameNoNotch.app/Contents/MacOS/MacGameNoNotch" toggle`（或 `on` / `off`，可接入快捷指令） |
+| 命令行 | `/Applications/MacGameNoNotch.app/Contents/MacOS/MacGameNoNotch toggle`（或 `on` / `off`，可接入快捷指令） |
 | 目标分辨率 | 菜单 →「目标分辨率」：默认「自动：同宽 16:10」，也可选任意内屏模式 |
 | 登录自启 | 菜单 →「登录时启动」 |
 
@@ -86,8 +88,10 @@ Requires Xcode Command Line Tools (`xcode-select --install`).
 ```sh
 git clone https://github.com/lixin0121/MacGameNoNotch.git
 cd MacGameNoNotch
-bash setup.sh install     # builds and installs as a login agent, no sudo
+bash setup.sh install     # builds, puts it in /Applications, starts at login; no sudo
 ```
+
+`/Applications/MacGameNoNotch.app` then opens from Launchpad, Spotlight or Finder. It lives in the menu bar only (no Dock icon). Opening it again while it runs pops up its menu; after “退出” from the menu, just open it again.
 
 `bash setup.sh build` only builds into `build/`; `bash setup.sh uninstall` removes it.
 
@@ -96,7 +100,7 @@ bash setup.sh install     # builds and installs as a login agent, no sudo
 | Action | How |
 | --- | --- |
 | On / off | Menu bar display icon → “强制 16:10（避开刘海）”, or the global shortcut **⌃⌥⌘G** |
-| Command line | `".../MacGameNoNotch.app/Contents/MacOS/MacGameNoNotch" toggle` (or `on` / `off`, handy for Shortcuts) |
+| Command line | `/Applications/MacGameNoNotch.app/Contents/MacOS/MacGameNoNotch toggle` (or `on` / `off`, handy for Shortcuts) |
 | Target mode | Menu → “目标分辨率”: automatic same-width 16:10 by default, or any built-in display mode |
 | Start at login | Menu → “登录时启动” |
 

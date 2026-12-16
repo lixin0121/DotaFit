@@ -59,11 +59,13 @@ if [[ "$action" == wine-retina ]]; then
 fi
 
 # Example for one game: Dota 2 (Steam inside 腾讯应用宝) as a borderless window
-# at the pixel size of the 16:10 mode, e.g. 3600 x 2250 on a 14-inch MacBook Pro.
+# at the point-to-point 16:10 size: panel width x width*10/16, e.g. 3024 x 1890 on a
+# 14-inch MacBook Pro (MacGameNoNotch's automatic target, 1512 x 945 HiDPI).
 if [[ "$action" == dota ]]; then
  prefix=${WINEPREFIX:-$tencent_prefix}
  wine_retina "$prefix"
- w=${DOTA_WIDTH:-3600}; h=$(( w * 10 / 16 ))
+ native=$(system_profiler SPDisplaysDataType 2>/dev/null | awk '/Resolution:/ {print $2; exit}')
+ w=${DOTA_WIDTH:-${native:-3024}}; h=$(( w * 10 / 16 ))
  found=0
  while IFS= read -r -d '' video; do
    found=1

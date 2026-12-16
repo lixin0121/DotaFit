@@ -51,29 +51,49 @@ static NSArray *displayModes(CGDirectDisplayID d) {
     return usable;
 }
 
-// key == "" means automatic: same width, 16:10 height (drops the notch strip).
 // Returns a retained mode, or NULL with a reason.
-static CGDisplayModeRef findTarget(CGDirectDisplayID d, CGDisplayModeRef cur, NSString *key, NSString **why) {
-    BOOL automatic = key.length == 0;
-    size_t width = CGDisplayModeGetWidth(cur), pixels = CGDisplayModeGetPixelWidth(cur);
-    CGDisplayModeRef best = NULL;
+// Physical panel width in pixels (e.g. 3024 on a 14-inch MacBook Pro).
+static size_t nativePixelWidth(CGDirectDisplayID d) {
+    size_t best = 0, widest1x = 0;
     for (id o in displayModes(d)) {
         CGDisplayModeRef m = (__bridge CGDisplayModeRef)o;
-        BOOL match;
-        if (automatic) {
-            // Fractional scaled heights can round by one logical point.
-            match = CGDisplayModeGetWidth(m) == width && CGDisplayModeGetPixelWidth(m) == pixels &&
-                    fabs(CGDisplayModeGetHeight(m) - width * 0.625) <= 1.0 &&
-                    fabs(CGDisplayModeGetPixelHeight(m) - pixels * 0.625) <= 2.0;
-        } else {
-            match = [modeKey(m) isEqualToString:key];
-        }
-        if (!match) continue;
-        if (fabs(CGDisplayModeGetRefreshRate(m) - CGDisplayModeGetRefreshRate(cur)) < 0.01) { best = m; break; }
-        if (!best) best = m;
+        size_t pw = CGDisplayModeGetPixelWidth(m);
+        if (CGDisplayModeGetIOFlags(m) & kDisplayModeNativeFlag) best = MAX(best, pw);
+        if (pw == CGDisplayModeGetWidth(m)) widest1x = MAX(widest1x, pw);
     }
-    if (!best) { *why = automatic ? @"当前桌面没有同宽的 16:10 模式" : @"所选分辨率不可用"; return NULL; }
-    return CGDisplayModeRetain(best);
+    return best ?: widest1x;
+}
+
+static BOOL is1610(CGDisplayModeRef m) {
+    // Fractional scaled heights can round by one logical point.
+    size_t w = CGDisplayModeGetWidth(m), pw = CGDisplayModeGetPixelWidth(m);
+    return fabs(CGDisplayModeGetHeight(m) - w * 0.625) <= 1.0 &&
+           fabs(CGDisplayModeGetPixelHeight(m) - pw * 0.625) <= 2.0;
+}
+
+// key "" = automatic: the point-to-point 16:10 mode (pixel width = panel width,
+// Retina 2x), else 16:10 at the desktop's width. Prefers the current refresh rate.
+static CGDisplayModeRef findTarget(CGDirectDisplayID d, CGDisplayModeRef cur, NSString *key, NSString **why) {
+    BOOL automatic = key.length == 0;
+    size_t native = nativePixelWidth(d);
+    size_t width = CGDisplayModeGetWidth(cur), pixels = CGDisplayModeGetPixelWidth(cur);
+    for (int pass = automatic ? 0 : 2; pass < 3; pass++) {
+        CGDisplayModeRef best = NULL;
+        for (id o in displayModes(d)) {
+            CGDisplayModeRef m = (__bridge CGDisplayModeRef)o;
+            size_t w = CGDisplayModeGetWidth(m), pw = CGDisplayModeGetPixelWidth(m);
+            BOOL match = pass == 0 ? (is1610(m) && pw == native && pw == 2 * w)
+                       : pass == 1 ? (is1610(m) && w == width && pw == pixels)
+                       : [modeKey(m) isEqualToString:key];
+            if (!match) continue;
+            if (fabs(CGDisplayModeGetRefreshRate(m) - CGDisplayModeGetRefreshRate(cur)) < 0.01) { best = m; break; }
+            if (!best) best = m;
+        }
+        if (best) return CGDisplayModeRetain(best);
+        if (pass == 1) break;
+    }
+    *why = automatic ? @"没有可用的 16:10 模式" : @"所选分辨率不可用";
+    return NULL;
 }
 
 #pragma mark - App
@@ -235,7 +255,7 @@ static OSStatus hotKeyPressed(EventHandlerCallRef call, EventRef event, void *fi
 
     NSMenu *modeMenu = [NSMenu new];
     NSString *setting = self.modeSetting;
-    NSMenuItem *autoItem = [self add:modeMenu title:@"自动：同宽 16:10" action:@selector(chooseMode:)];
+    NSMenuItem *autoItem = [self add:modeMenu title:@"自动：点对点 16:10" action:@selector(chooseMode:)];
     autoItem.representedObject = @"";
     autoItem.state = setting.length == 0;
     [modeMenu addItem:NSMenuItem.separatorItem];
@@ -243,6 +263,7 @@ static OSStatus hotKeyPressed(EventHandlerCallRef call, EventRef event, void *fi
     CGDisplayModeRef desk = _orig ? CGDisplayModeRetain(_orig) : CGDisplayCopyDisplayMode(d);
     NSString *deskKey = desk ? modeKey(desk) : @"";
     if (desk) CGDisplayModeRelease(desk);
+    size_t native = nativePixelWidth(d);
     NSMutableDictionary<NSString *, id> *unique = [NSMutableDictionary dictionary];
     for (id o in displayModes(d)) {
         NSString *k = modeKey((__bridge CGDisplayModeRef)o);
@@ -261,8 +282,10 @@ static OSStatus hotKeyPressed(EventHandlerCallRef call, EventRef event, void *fi
         NSString *key = modeKey(m);
         double ratio = (double)CGDisplayModeGetWidth(m) / CGDisplayModeGetHeight(m);
         NSString *tag = fabs(ratio - 1.6) < 0.01 ? @"  16:10" : (fabs(ratio - 16.0 / 9) < 0.01 ? @"  16:9" : @"");
-        NSString *title = [NSString stringWithFormat:@"%@%@  ·  %zu×%zu 像素%@", modeLabel(m), tag,
+        BOOL oneToOne = CGDisplayModeGetPixelWidth(m) == native;
+        NSString *title = [NSString stringWithFormat:@"%@%@  ·  %zu×%zu 像素%@%@", modeLabel(m), tag,
                            CGDisplayModeGetPixelWidth(m), CGDisplayModeGetPixelHeight(m),
+                           oneToOne ? @"  点对点" : @"",
                            [key isEqualToString:deskKey] ? @"  （桌面）" : @""];
         NSMenuItem *i = [self add:modeMenu title:title action:@selector(chooseMode:)];
         i.representedObject = key;
